@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control de marcador | Mixteca 2.0 Sports</title>
+<style>
+:root{--bg:#07122f;--panel:#101d3c;--line:#27385e;--white:#fff;--muted:#aab7d3;--red:#e20d16;--blue:#153fe8;--score-scale:1;--bar-height:42px;--bar-text-size:20px}
+*{box-sizing:border-box}
+body{margin:0;background:#080d1b;color:#f6f8ff;font-family:Arial,Helvetica,sans-serif}
+header{padding:18px 22px;border-bottom:1px solid #26324e;background:#0c1428;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-weight:900;letter-spacing:.7px}.brand span{color:#f21b26}
+header small{color:#aab7d3}
+main{max-width:1450px;margin:0 auto;padding:22px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);gap:22px}
+.panel{background:#101a31;border:1px solid #263655;border-radius:14px;padding:18px;box-shadow:0 12px 35px #0005}
+h2{font-size:16px;margin:0 0 15px;letter-spacing:.5px;text-transform:uppercase}
+.preview-wrap{background:#05070d;border-radius:12px;padding:16px 12px;display:flex;align-items:center;justify-content:center;min-height:190px;overflow:hidden}
+.scoreboard{width:100%;max-width:1100px;filter:drop-shadow(0 6px 8px #0009);transform:scale(var(--score-scale));transform-origin:center center}
+.topbar{display:grid;grid-template-columns:1.25fr 1.2fr .65fr 1.2fr .65fr .55fr .9fr;min-height:48px;transform:skew(-7deg);border:2px solid #101a38;overflow:hidden;background:#09132e}
+.topbar>*{display:flex;align-items:center;justify-content:center;font-weight:900;font-style:italic;text-transform:uppercase;min-width:0}
+.logo{background:#07122e;display:flex;flex-direction:column;line-height:1.02;padding:3px;font-size:clamp(12px,2vw,26px);text-align:center}
+.logo em{font-size:.68em;color:#ff202b}
+.teamname{font-size:clamp(13px,2.5vw,32px);padding:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.score{font-size:clamp(23px,3.8vw,48px);color:#050505;background:#fff}
+.period{background:#07122e;color:#ffca18;font-size:clamp(17px,2.5vw,31px)}
+.clock{background:#07122e;color:white;font-size:clamp(16px,2.5vw,30px);white-space:nowrap}
+.local-name{background:var(--blue);color:#fff}.visitor-name{background:var(--red);color:#fff}
+.subbar{margin:0 auto;width:78%;min-height:var(--bar-height);background:#d70b14;border:2px solid #101a38;border-top:0;clip-path:polygon(0 0,100% 0,94% 100%,6% 100%);display:flex;align-items:center;justify-content:center;gap:13px;font-weight:900;font-style:italic;text-transform:uppercase;font-size:var(--bar-text-size);padding:4px 16px;text-align:center}
+.ball{font-style:normal;font-size:clamp(12px,1.5vw,18px)}
+.controls{display:grid;gap:16px}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:6px}
+label{font-size:12px;color:#bac6df;font-weight:700}
+input[type=text],input[type=number],select{width:100%;background:#081226;color:white;border:1px solid #344666;border-radius:8px;padding:10px;font-size:14px;min-width:0}
+input[type=color]{width:100%;height:40px;padding:3px;background:#081226;border:1px solid #344666;border-radius:8px;cursor:pointer}\ninput[type=range]{width:100%;accent-color:#e20d16;cursor:pointer}
+.team-card{border:1px solid #2b3d60;border-radius:10px;padding:14px;background:#0b152b}
+.team-card h3{margin:0 0 12px;font-size:14px}
+.color-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{border:0;border-radius:8px;padding:10px 13px;font-weight:800;cursor:pointer;color:white;background:#263a63;transition:.15s}
+button:hover{filter:brightness(1.18)}button:active{transform:scale(.98)}
+.primary{background:#174be8}.danger{background:#c51b2b}.success{background:#16844e}.neutral{background:#34425f}
+.score-controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.score-box{background:#0b152b;border:1px solid #2b3d60;border-radius:10px;padding:12px}
+.score-box h3{margin:0 0 10px;font-size:13px}
+.score-number{font-size:32px;font-weight:900;text-align:center;margin:5px}
+.button-row{display:flex;gap:6px;flex-wrap:wrap}.button-row button{flex:1;min-width:48px}
+.timer-layout{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
+.timer-inputs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{flex:1}
+.note{font-size:11px;color:#91a1c2;line-height:1.4}
+.fullscreen-btn{background:#b20f1a}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:12px}.preview-wrap{min-height:160px}}
+@media(max-width:560px){.topbar{grid-template-columns:1fr 1fr .6fr 1fr .6fr .55fr .8fr;min-height:40px}.logo{font-size:9px}.teamname{font-size:12px}.score{font-size:20px}.period,.clock{font-size:14px}.subbar{min-height:22px;font-size:10px}.ball{font-size:12px}.field-grid{grid-template-columns:1fr 1fr}.panel{padding:13px}}
+
+#authPanel{max-width:520px;margin:18px auto;padding:14px;background:#101a31;border:1px solid #263655;border-radius:12px}
+#authPanel input{margin:5px 0}
+#connectionStatus{font-size:12px;color:#aab7d3;margin-top:8px}
+body.display-mode{background:transparent;overflow:hidden}
+body.display-mode header,body.display-mode main .controls,body.display-mode main>section.panel:not(.controls){display:none!important}
+body.display-mode main{display:block;margin:0;padding:0;max-width:none}
+body.display-mode .preview-wrap{background:transparent;border-radius:0;padding:0;min-height:0;overflow:visible}
+body.display-mode .scoreboard{max-width:none;width:100%;filter:none}
+body.display-mode .topbar{min-height:48px}
+body.display-mode .subbar{margin-left:auto;margin-right:auto}
+</style>
+</head>
+<body>
+<header><div class="brand">MIXTECA 2.0 <span>/// SPORTS</span></div><small>Panel de control del marcador de básquetbol</small></header>
+<div id="authPanel">
+  <strong>Conexión segura del marcador</strong>
+  <div id="loginFields"><input id="authEmail" type="email" placeholder="Correo de Firebase" autocomplete="username"><input id="authPassword" type="password" placeholder="Contraseña" autocomplete="current-password"><button class="primary" id="loginButton">Iniciar sesión para controlar</button></div>
+  <div id="signedIn" hidden><span id="signedEmail"></span> <button class="neutral" id="logoutButton">Cerrar sesión</button></div>
+  <div id="connectionStatus">Conectando con Firebase…</div>
+</div>
+<main>
+<section class="controls">
+  <div class="panel">
+    <h2>Vista previa del marcador</h2>
+    <div class="preview-wrap">
+      <div class="scoreboard" id="scoreboard">
+        <div class="topbar">
+          <div class="logo">MIXTECA 2.0<em>/// SPORTS ///</em></div>
+          <div class="teamname local-name" id="showLocal">LOCAL</div>
+          <div class="score" id="showLocalScore">00</div>
+          <div class="teamname visitor-name" id="showVisitor">VISITA</div>
+          <div class="score" id="showVisitorScore">00</div>
+          <div class="period" id="showPeriod">P1</div>
+          <div class="clock" id="showClock">10:00</div>
+        </div>
+        <div class="subbar"><span class="ball">🏀</span><span id="showTournament">TORNEO DE BASQUETBOL</span><span class="ball">🏀</span></div>
+      </div>
+    </div>
+    <div class="actions" style="margin-top:13px">
+      <button class="fullscreen-btn" id="fullscreen">Ver marcador en pantalla completa</button>
+      <button class="neutral" id="resetAll">Reiniciar marcador</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Equipos y apariencia</h2>
+    <div class="field-grid">
+      <div class="field"><label>Nombre del equipo local</label><input id="localName" type="text" value="LOCAL" maxlength="18"></div>
+      <div class="field"><label>Nombre del equipo visitante</label><input id="visitorName" type="text" value="VISITA" maxlength="18"></div>
+      <div class="field"><label>Texto de la franja del torneo</label><input id="tournament" type="text" value="TORNEO DE BASQUETBOL" maxlength="38"></div>
+      <div class="field"><label>Periodo</label><select id="period"><option>P1</option><option>P2</option><option>P3</option><option>P4</option><option>TE1</option><option>TE2</option><option>FINAL</option></select></div>
+      <div class="field"><label>Color de fondo de la franja</label><input type="color" id="tournamentBg" value="#d70b14"></div>
+      <div class="field"><label>Color de letras de la franja</label><input type="color" id="tournamentText" value="#ffffff"></div>
+      <div class="field"><label>Fondo del puntaje</label><input type="color" id="scoreBg" value="#ffffff"></div>
+      <div class="field"><label>Color de letras del puntaje</label><input type="color" id="scoreText" value="#050505"></div>
+    </div>
+    <div class="field-grid" style="margin-top:13px">
+      <div class="field">
+        <label>Altura de la franja inferior: <strong id="barHeightValue">42 px</strong></label>
+        <input type="range" id="barHeight" min="25" max="80" value="42">
+      </div>
+      <div class="field">
+        <label>Tamaño del texto de la franja: <strong id="barTextValue">20 px</strong></label>
+        <input type="range" id="barTextSize" min="12" max="34" value="20">
+      </div>
+      <div class="field" style="grid-column:1/-1">
+        <label>Tamaño completo del marcador para overlay: <strong id="scaleValue">100%</strong></label>
+        <input type="range" id="scoreScale" min="50" max="150" value="100">
+        <small class="note">Reduce o amplía todo el marcador proporcionalmente, incluida la franja inferior.</small>
+      </div>
+    </div>
+    <div class="field-grid" style="margin-top:13px">
+      <div class="team-card">
+        <h3>LOCAL</h3><div class="color-row">
+          <div class="field"><label>Fondo</label><input type="color" id="localBg" value="#153fe8"></div>
+          <div class="field"><label>Color de letras</label><input type="color" id="localText" value="#ffffff"></div>
+        </div>
+      </div>
+      <div class="team-card">
+        <h3>VISITA</h3><div class="color-row">
+          <div class="field"><label>Fondo</label><input type="color" id="visitorBg" value="#e20d16"></div>
+          <div class="field"><label>Color de letras</label><input type="color" id="visitorText" value="#ffffff"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Control de puntos</h2>
+    <div class="score-controls">
+      <div class="score-box">
+        <h3 id="localLabel">LOCAL</h3><div class="score-number" id="localNumber">0</div>
+        <div class="button-row"><button class="primary" data-team="local" data-add="1">+1</button><button class="primary" data-team="local" data-add="2">+2</button><button class="primary" data-team="local" data-add="3">+3</button><button class="danger" data-team="local" data-add="-1">−1</button></div>
+        <div class="field" style="margin-top:9px"><label>Establecer puntos</label><input id="localManual" type="number" min="0" max="999" value="0"></div>
+      </div>
+      <div class="score-box">
+        <h3 id="visitorLabel">VISITA</h3><div class="score-number" id="visitorNumber">0</div>
+        <div class="button-row"><button class="primary" data-team="visitor" data-add="1">+1</button><button class="primary" data-team="visitor" data-add="2">+2</button><button class="primary" data-team="visitor" data-add="3">+3</button><button class="danger" data-team="visitor" data-add="-1">−1</button></div>
+        <div class="field" style="margin-top:9px"><label>Establecer puntos</label><input id="visitorManual" type="number" min="0" max="999" value="0"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Cronómetro del partido</h2>
+    <div class="timer-layout">
+      <div class="timer-inputs">
+        <div class="field"><label>Minutos</label><input type="number" id="minutes" min="0" max="99" value="10"></div>
+        <div class="field"><label>Segundos</label><input type="number" id="seconds" min="0" max="59" value="0"></div>
+      </div>
+      <div class="actions"><button class="success" id="start">▶ Iniciar</button><button class="neutral" id="pause">Ⅱ Pausar</button></div>
+    </div>
+    <div class="actions" style="margin-top:10px"><button class="neutral" id="setTime">Aplicar tiempo</button><button class="danger" id="resetTime">Reiniciar tiempo</button></div>
+    <p class="note">El cronómetro continúa aunque cambies de sección dentro de esta página. Al llegar a 00:00 se detiene automáticamente.</p>
+  </div>
+</section>
+<section class="panel" style="align-self:start">
+  <h2>Configuración rápida</h2>
+  <div class="field"><label>Tiempo inicial del periodo (minutos)</label><select id="preset"><option value="600">10 minutos</option><option value="480">8 minutos</option><option value="600">10 minutos (FIBA)</option><option value="720">12 minutos</option><option value="300">5 minutos</option></select></div>
+  <button class="primary" id="applyPreset" style="width:100%;margin-top:9px">Aplicar tiempo inicial</button>
+  <div style="height:1px;background:#2b3d60;margin:18px 0"></div>
+  <h2>Consejos de uso</h2>
+  <p class="note">1. Cambia los nombres y colores de cada equipo.<br><br>2. Usa +1, +2 o +3 para actualizar el resultado durante el partido.<br><br>3. Configura el reloj y pulsa Iniciar. Pausa cuando el árbitro detenga el juego.<br><br>4. Pulsa “Ver marcador en pantalla completa” para mostrar únicamente el marcador. Presiona ESC para salir.</p>
+  <div style="height:1px;background:#2b3d60;margin:18px 0"></div>
+  <div class="field"><label>Restablecer solo los puntos</label><button class="danger" id="resetScores" style="width:100%">Poner ambos equipos en cero</button></div>
+</section>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDqo1rhTRtwZWXy9TNopymFTF5dfTutDG0",
+  authDomain: "mixteca20-sports-marcador.firebaseapp.com",
+  databaseURL: "https://mixteca20-sports-marcador-default-rtdb.firebaseio.com",
+  projectId: "mixteca20-sports-marcador",
+  storageBucket: "mixteca20-sports-marcador.firebasestorage.app",
+  messagingSenderId: "1062595727356",
+  appId: "1:1062595727356:web:61ce581ec9e8f3316e6c79"
+};
+const firebaseApp = initializeApp(firebaseConfig);
+const db = getDatabase(firebaseApp);
+const auth = getAuth(firebaseApp);
+const stateRef = ref(db, "marcador/estado");
+const displayMode = new URLSearchParams(location.search).get("display") === "1";
+if (displayMode) { document.body.classList.add("display-mode"); document.getElementById("authPanel").style.display="none"; }
+let canWrite = false, applyingRemote = false, saveQueued = false;
+
+let scores={local:0,visitor:0}, remaining=600, interval=null;
+const $=id=>document.getElementById(id);
+const fmt=n=>String(n).padStart(2,'0');
+function collectState(){
+  return {
+    scores, remaining, period:$('period').value,
+    localName:$('localName').value, visitorName:$('visitorName').value, tournament:$('tournament').value,
+    tournamentBg:$('tournamentBg').value, tournamentText:$('tournamentText').value,
+    scoreBg:$('scoreBg').value, scoreText:$('scoreText').value,
+    localBg:$('localBg').value, localText:$('localText').value,
+    visitorBg:$('visitorBg').value, visitorText:$('visitorText').value,
+    barHeight:$('barHeight').value, barTextSize:$('barTextSize').value, scoreScale:$('scoreScale').value,
+    running:!!interval, updatedAt:Date.now()
+  };
+}
+function saveState(){
+  if(!canWrite || applyingRemote || displayMode) return;
+  set(stateRef, collectState()).catch(err=>{$('connectionStatus').textContent='Error al guardar: '+err.message;});
+}
+function applyState(data){
+  if(!data) return;
+  applyingRemote=true;
+  scores=data.scores||{local:0,visitor:0};
+  remaining=Number.isFinite(data.remaining)?data.remaining:600;
+  const fields=['localName','visitorName','tournament','period','tournamentBg','tournamentText','scoreBg','scoreText','localBg','localText','visitorBg','visitorText','barHeight','barTextSize','scoreScale'];
+  fields.forEach(id=>{if(data[id]!==undefined) $(id).value=data[id];});
+  stop();
+  updateOverlaySizing();
+  render();
+  if(data.running && remaining>0){
+    interval=setInterval(()=>{remaining=Math.max(0,remaining-1);render();if(remaining===0)stop();if(canWrite)saveState();},1000);
+  }
+  applyingRemote=false;
+}
+onValue(stateRef,snap=>{if(!canWrite) applyState(snap.val());$('connectionStatus').textContent='Conectado · marcador sincronizado en tiempo real';});
+onAuthStateChanged(auth,user=>{
+  canWrite=!!user;
+  $('loginFields').hidden=!!user || displayMode;
+  $('signedIn').hidden=!user || displayMode;
+  if(user){$('signedEmail').textContent='Sesión: '+(user.email||'controlador');$('connectionStatus').textContent='Control autorizado · sincronización activa';}
+  else if(!displayMode){$('connectionStatus').textContent='Vista de lectura. Inicia sesión para modificar el marcador.';}
+});
+$('loginButton').addEventListener('click',async()=>{
+  try{await signInWithEmailAndPassword(auth,$('authEmail').value.trim(),$('authPassword').value);$('authPassword').value='';}
+  catch(err){$('connectionStatus').textContent='No se pudo iniciar sesión: '+err.message;}
+});
+$('logoutButton').addEventListener('click',()=>signOut(auth));
+const saveOnChange=['localName','visitorName','tournament','period','localBg','localText','visitorBg','visitorText','tournamentBg','tournamentText','scoreBg','scoreText','barHeight','barTextSize','scoreScale'];
+saveOnChange.forEach(id=>$(id).addEventListener('change',saveState));
+function render(){
+  $('showLocal').textContent=$('localName').value||'LOCAL';
+  $('showVisitor').textContent=$('visitorName').value||'VISITA';
+  $('showTournament').textContent=$('tournament').value||'TORNEO DE BASQUETBOL';
+  $('showPeriod').textContent=$('period').value;
+  document.querySelector('.subbar').style.background=$('tournamentBg').value;
+  $('showTournament').style.color=$('tournamentText').value;
+  document.querySelectorAll('.score').forEach(el=>{
+    el.style.background=$('scoreBg').value;
+    el.style.color=$('scoreText').value;
+  });
+  $('showLocalScore').textContent=fmt(scores.local);
+  $('showVisitorScore').textContent=fmt(scores.visitor);
+  $('localNumber').textContent=scores.local;$('visitorNumber').textContent=scores.visitor;
+  $('localLabel').textContent=$('localName').value||'LOCAL';$('visitorLabel').textContent=$('visitorName').value||'VISITA';
+  $('showClock').textContent=fmt(Math.floor(remaining/60))+':'+fmt(remaining%60);
+  $('localManual').value=scores.local;$('visitorManual').value=scores.visitor;
+  document.querySelector('.local-name').style.background=$('localBg').value;
+  document.querySelector('.local-name').style.color=$('localText').value;
+  document.querySelector('.visitor-name').style.background=$('visitorBg').value;
+  document.querySelector('.visitor-name').style.color=$('visitorText').value;
+  $('minutes').value=Math.floor(remaining/60);$('seconds').value=remaining%60;
+}
+function stop(){if(interval){clearInterval(interval);interval=null;}}
+function setFromInputs(){stop();let m=Math.max(0,Math.min(99,parseInt($('minutes').value)||0));let s=Math.max(0,Math.min(59,parseInt($('seconds').value)||0));remaining=m*60+s;render();}
+function updateOverlaySizing(){
+  const h=Number($('barHeight').value), fs=Number($('barTextSize').value), scale=Number($('scoreScale').value);
+  document.documentElement.style.setProperty('--bar-height',h+'px');
+  document.documentElement.style.setProperty('--bar-text-size',fs+'px');
+  document.documentElement.style.setProperty('--score-scale',scale/100);
+  $('barHeightValue').textContent=h+' px';
+  $('barTextValue').textContent=fs+' px';
+  $('scaleValue').textContent=scale+'%';
+}
+['barHeight','barTextSize','scoreScale'].forEach(id=>$(id).addEventListener('input',()=>{updateOverlaySizing();saveState();}));
+['localName','visitorName','tournament','period','localBg','localText','visitorBg','visitorText','tournamentBg','tournamentText','scoreBg','scoreText'].forEach(id=>$(id).addEventListener('input',render));
+document.querySelectorAll('[data-team]').forEach(btn=>btn.addEventListener('click',()=>{let t=btn.dataset.team;scores[t]=Math.max(0,Math.min(999,scores[t]+Number(btn.dataset.add)));render();saveState();}));
+$('localManual').addEventListener('change',()=>{scores.local=Math.max(0,Math.min(999,parseInt($('localManual').value)||0));render();saveState();});
+$('visitorManual').addEventListener('change',()=>{scores.visitor=Math.max(0,Math.min(999,parseInt($('visitorManual').value)||0));render();saveState();});
+$('setTime').onclick=()=>{setFromInputs();saveState();};
+$('start').onclick=()=>{if(interval||remaining<=0)return;interval=setInterval(()=>{remaining=Math.max(0,remaining-1);render();if(remaining===0)stop();saveState();},1000);saveState();};
+$('pause').onclick=()=>{stop();saveState();};
+$('resetTime').onclick=()=>{stop();remaining=600;render();saveState();};
+$('applyPreset').onclick=()=>{stop();remaining=Number($('preset').value);render();saveState();};
+$('resetScores').onclick=()=>{scores={local:0,visitor:0};render();saveState();};
+$('resetAll').onclick=()=>{stop();scores={local:0,visitor:0};remaining=600;$('period').value='P1';render();saveState();};
+$('fullscreen').onclick=()=>{let el=$('scoreboard');if(el.requestFullscreen)el.requestFullscreen();};
+document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement){$('scoreboard').style.maxWidth='100vw';$('scoreboard').style.width='96vw';$('scoreboard').style.filter='none';document.body.style.background='#000';}else{$('scoreboard').style.maxWidth='1100px';$('scoreboard').style.width='100%';$('scoreboard').style.filter='drop-shadow(0 6px 8px #0009)';document.body.style.background='#080d1b';}});
+updateOverlaySizing();
+render();
+</script>
+</body>
+</html>
